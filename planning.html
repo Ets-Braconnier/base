@@ -1,34 +1,74 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accès au planning</title>
-<style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#f3f6fa;font:15px Arial;color:#192f4c}form{width:min(340px,78vw);padding:30px;background:white;border-radius:16px;box-shadow:0 12px 40px #19345612}input,button{box-sizing:border-box;width:100%;padding:13px;border:1px solid #bac7db;border-radius:8px;font:inherit;margin-top:12px}button{background:#244e95;color:white;font-weight:bold;cursor:pointer}a{color:#244e95}p{color:#9e3717}small{color:#53657d}</style></head>
-<body><form><small>Braconnier &amp; Outilsud</small><h1>Planning partagé</h1><label>Code d’accès au planning<input type="password" autocomplete="off" required autofocus maxlength="80"></label><button>Accéder au planning</button><p role="alert"></p><a href="index.html">← Retour au portail</a></form>
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planning mensuel · Braconnier & Outilsud</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#f2f6f9;color:#16344b;font:14px Arial,sans-serif}
+nav,header,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}nav,header{justify-content:space-between;margin-bottom:14px}
+button,input,a{font:inherit;color:inherit;padding:9px 13px;background:white;border:1px solid #ccd9e2;border-radius:8px;text-decoration:none;cursor:pointer}
+button:hover,a:hover{background:#e2eef6}#print{background:#145880;color:#fff}h1{font-size:21px;margin:0}small{font-size:12px;color:#516c80;font-weight:400}
+main{overflow:auto;max-height:calc(100dvh - 147px);border-radius:10px;background:white;box-shadow:0 2px 9px #17314c12}
+table{width:100%;min-width:1390px;table-layout:fixed;border-spacing:0;font-size:12px;text-align:center}
+td,th{height:34px;padding:3px;border-right:1px solid #d6e1ea;border-bottom:1px solid #d6e1ea;white-space:pre-line}
+th{background:#edf3f7}thead{position:sticky;top:0;z-index:2}tr>:first-child{position:sticky;left:0;z-index:1}
+thead tr:first-child th{background:#35556b;color:white;letter-spacing:1px}thead tr:first-child .B{background:#a45a22}thead tr:first-child .O{background:#23698e}
+td{color:#607381}td.B{background:#fff1e2;color:#763907}td.O{background:#e3f3fd;color:#11557f}td.B,td.O{font-weight:bold}
+.week>*{border-top:2px solid #9eb4c3}caption{display:none}#status{color:#983d22}#status:empty{display:none}
+@media(max-width:750px){body{padding:9px}main{max-height:65dvh}button,input,a{padding:7px;font-size:13px}}
+@media print{@page{size:A3 landscape;margin:8mm}body{padding:0;background:white;print-color-adjust:exact}body>:not(main){display:none}main{max-height:none;overflow:visible;box-shadow:none;border-radius:0}table{min-width:0;font-size:11px}thead,tr>:first-child{position:static}td,th{height:28px;padding:1px}caption{display:table-caption;font-size:16px;font-weight:bold;padding-bottom:6px}tr{break-inside:avoid}}
+</style></head>
+<body><nav><a href="index.html">← Portail</a><section><a href="planning-gestion.html">Gérer le planning</a><button id="print" disabled>Imprimer</button></section></nav>
+<header><h1>Planning mensuel <small>Lecture seule</small></h1>
+<section><button id="prev" aria-label="Mois précédent">‹</button><input id="month" type="month" min="2000-01" max="2099-12" aria-label="Mois"><button id="next" aria-label="Mois suivant">›</button><button id="now">Ce mois</button></section></header>
+<p id="status" role="status"></p><main></main>
 <script>
-(()=>{
-const key='braconnier_portal_token_v3',token=localStorage.getItem(key),form=document.querySelector('form')
-if(!token)return location.replace('index.html')
-form.onsubmit=async e=>{
- e.preventDefault()
- const code=form.querySelector('input').value.trim(),button=form.querySelector('button'),msg=form.querySelector('p')
- form.reset();button.disabled=true;msg.textContent='Vérification…'
- function lock(){window.onbeforeunload=null;location.replace('index.html')}
- async function request(path,opts={}){
- if(localStorage.getItem(key)!==token){lock();throw Error()}
- const res=await fetch('https://braconnier-planning.sebastien-025.workers.dev'+path,{...opts,cache:'no-store',signal:AbortSignal.timeout(12000),headers:{Authorization:'Bearer '+token,'X-Planning-Code':code,'Content-Type':'application/json'}})
- if(res.status===401||(path!='/open'&&res.status===403))lock()
- return res
+const key='braconnier_portal_token_v3',token=localStorage.getItem(key),main=document.querySelector('main'),by=id=>document.getElementById(id)
+const period=()=>new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',timeZone:'Europe/Brussels'}).format(new Date()).slice(0,7)
+let current=period(),month=current,seq=0,last=''
+function clearGrid(){main.replaceChildren();last='';by('print').disabled=true}
+function exit(){clearGrid();location.replace('index.html')}
+function render(data,m){
+ const table=document.createElement('table')
+ const add=(parent,type,text,cls='')=>{const el=document.createElement(type);el.textContent=text;el.className=cls;parent.append(el);return el}
+ add(table,'caption',new Intl.DateTimeFormat('fr-BE',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(m+'-01')))
+ const head=table.createTHead(),shops=head.insertRow(),names=head.insertRow()
+ add(shops,'th','Calendrier');add(names,'th','Date / sem.')
+ for(const [code,label] of [['B','BRACONNIER'],['O','OUTILSUD']]){
+ const n=data.people.filter(p=>p.shop===code).length
+ if(n)add(shops,'th',label,code).colSpan=n
  }
- try{
- const r=await request('/open')
- if(!r.ok){msg.textContent=r.status===403?'Code incorrect.':r.status===429?'Trop de tentatives. Réessayez dans 10 minutes.':'Connexion indisponible.';return}
- const {page,data,revision}=await r.json()
- document.open()
- window.initialPlan={data,revision};window.planRequest=request
- window.addEventListener('storage',()=>{if(localStorage.getItem(key)!==token)lock()})
- window.addEventListener('pageshow',e=>{if(e.persisted)lock()})
- let timer
- function reset(){clearTimeout(timer);timer=setTimeout(lock,15*60*1000)}
- ;['pointerdown','keydown','scroll'].forEach(k=>window.addEventListener(k,reset,true));reset()
- document.write(page);document.close()
- }catch{msg.textContent='Service indisponible. Réessayez.'}finally{button.disabled=false}
+ for(const p of data.people)add(names,'th',p.name)
+ const body=table.createTBody()
+ for(const d of data.days){
+ const row=body.insertRow(),day=new Date(d.date).getUTCDay()
+ if(day===1)row.className='week'
+ add(row,'th',['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'][day]+' '+d.date.slice(8)+' · S'+d.week)
+ for(const c of d.cells)add(row,'td',c.text,c.shop)
+ }
+ main.replaceChildren(table);by('print').disabled=false
 }
-})()
+async function load(m){
+ if(!token||localStorage.getItem(key)!==token)return exit()
+ if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(m)){by('month').value=month;return}
+ if(month!==m)clearGrid()
+ month=m;by('month').value=m
+ const id=++seq
+ try{
+ const r=await fetch('https://braconnier-planning.sebastien-025.workers.dev/month?v=1&m='+m,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(id!==seq)return
+ if([401,403].includes(r.status))return exit()
+ if(!r.ok)throw Error()
+ const data=await r.json(),str=JSON.stringify(data)
+ if(id!==seq)return
+ if(last!==str){render(data,m);last=str}
+ by('status').textContent=''
+ }catch{if(id===seq){clearGrid();by('status').textContent='Planning indisponible. Nouvelle tentative automatique.'}}
+}
+function move(n){const [y,k]=month.split('-').map(Number);load(new Date(Date.UTC(y,k-1+n,1)).toISOString().slice(0,7))}
+by('prev').onclick=()=>move(-1);by('next').onclick=()=>move(1);by('month').onchange=e=>load(e.target.value);by('now').onclick=()=>load(period());by('print').onclick=()=>window.print()
+function refresh(){if(document.hidden)return;const follow=month===current;current=period();load(follow?current:month)}
+window.addEventListener('storage',()=>{if(localStorage.getItem(key)!==token)exit()})
+window.addEventListener('pagehide',()=>{seq++;clearGrid()})
+window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
+document.addEventListener('visibilitychange',refresh);setInterval(refresh,15000);load(month)
 </script></body></html>
+
