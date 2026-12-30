@@ -31,6 +31,7 @@ td{color:#607381}td.B{background:#fff1e2;color:#763907}td.O{background:#e3f3fd;c
 <p id="status" role="status"></p><dialog id="ask"><form id="requestForm">
 <section><h2>Demander un congé</h2><button type="button" id="cancel" aria-label="Fermer">×</button></section>
 <label>Collaborateur<select id="who" required></select></label>
+<label>Type de congé<select id="requestType" required><option value="">Choisissez un type</option><option value="leave">VA — vacances annuelles</option><option value="recup">HS — récupération</option><option value="unpaid">Congé sans solde</option></select></label>
 <label>Date du congé<input id="when" type="date" min="2000-01-01" max="2099-12-31" required></label>
 <section><label>Début<input id="from" type="time" required></label><label>Fin<input id="until" type="time" required></label></section>
 <label>Motif (facultatif)<textarea id="why" maxlength="500" rows="3" placeholder="Visible uniquement par les gestionnaires"></textarea></label>
@@ -104,7 +105,7 @@ by('requestForm').onsubmit=async e=>{
  const person=roster[by('who').value]
  button.disabled=true;error.textContent=''
  try{
- const r=await fetch('https://braconnier-planning.sebastien-025.workers.dev/request',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({...person,date,start,end,reason:by('why').value}),signal:AbortSignal.timeout(12000)})
+ const r=await fetch('https://braconnier-planning.sebastien-025.workers.dev/request',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({...person,date,start,end,requested:by('requestType').value,reason:by('why').value}),signal:AbortSignal.timeout(12000)})
  if(r.status===401)return exit()
  const result=await r.json()
  if(!r.ok||!result.pending){error.textContent=result.error||'Demande non enregistrée.';return}
