@@ -16,18 +16,35 @@ td{color:#607381}td.B{background:#fff1e2;color:#763907}td.O{background:#e3f3fd;c
 @media(max-width:750px){body{padding:9px}main{max-height:65dvh}button,input,a{padding:7px;font-size:13px}}
 @media print{@page{size:landscape;margin:7mm}body{padding:0;background:white;print-color-adjust:exact}body>:not(main){display:none}main{max-height:none;overflow:visible;box-shadow:none;border-radius:0}table{min-width:0;font-size:11px}thead,tr>:first-child{position:static}td,th{height:28px;padding:1px}caption{display:table-caption;font-size:16px;font-weight:bold;padding-bottom:6px}tr{break-inside:avoid}}
 @media print and (max-width:350mm){main{zoom:.70}}
+#ask{width:min(440px,94vw);padding:22px;border:none;border-radius:16px;color:#16344b;box-shadow:0 12px 48px #132f4850}
+#ask::backdrop{background:#10283988}
+#ask form,#ask label{display:grid;gap:8px}#ask form{gap:16px}#ask label{font-weight:bold;flex:1}
+#ask h2{margin:0;font-size:20px}#ask section{justify-content:space-between}
+#ask input,#ask select,#ask textarea{border:1px solid #c5d4dd;border-radius:7px;padding:10px;font:400 15px Arial;width:100%;min-width:0}
+#submitRequest,#requestBtn{background:#155c58;color:white}#askError{color:#a63615}#askError:empty,#sent:empty{display:none}
+#sent{background:#dcf4ea;color:#115641;border-radius:8px;padding:12px;margin-bottom:10px}
+@media print{#ask,#sent{display:none!important}}
 </style></head>
-<body><nav><a href="index.html">← Portail</a><section><a href="planning-gestion.html">Gérer le planning</a><button id="print" disabled>Imprimer</button></section></nav>
+<body><nav><a href="index.html">← Portail</a><section><button id="requestBtn" disabled>Demander un congé</button><a href="planning-gestion.html">Gérer le planning</a><button id="print" disabled>Imprimer</button></section></nav>
 <header><h1>Planning mensuel <small>Lecture seule</small></h1>
 <section><button id="prev" aria-label="Mois précédent">‹</button><input id="month" type="month" min="2000-01" max="2099-12" aria-label="Mois"><button id="next" aria-label="Mois suivant">›</button><button id="now">Ce mois</button></section></header>
-<p id="status" role="status"></p><main></main>
+<p id="status" role="status"></p><dialog id="ask"><form id="requestForm">
+<section><h2>Demander un congé</h2><button type="button" id="cancel" aria-label="Fermer">×</button></section>
+<label>Collaborateur<select id="who" required></select></label>
+<label>Date du congé<input id="when" type="date" min="2000-01-01" max="2099-12-31" required></label>
+<section><label>Début<input id="from" type="time" required></label><label>Fin<input id="until" type="time" required></label></section>
+<label>Motif (facultatif)<textarea id="why" maxlength="500" rows="3" placeholder="Visible uniquement par les gestionnaires"></textarea></label>
+<small>Les horaires restent inchangés jusqu’à l’acceptation de votre demande.</small>
+<div id="askError" role="alert"></div><button id="submitRequest">Envoyer la demande</button>
+</form></dialog><div id="sent" role="status"></div>
+<main></main>
 <script>
 const key='braconnier_portal_token_v3',token=localStorage.getItem(key),main=document.querySelector('main'),by=id=>document.getElementById(id)
 const period=()=>new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',timeZone:'Europe/Brussels'}).format(new Date()).slice(0,7)
 let current=period(),month=current,seq=0,last=''
 function clearGrid(){main.replaceChildren();last='';by('print').disabled=true}
 function exit(){clearGrid();location.replace('index.html')}
-function render(data,m){
+function render(data,m){if(!by("ask").open)roster=data.people;by("requestBtn").disabled=false;
  const table=document.createElement('table')
  const add=(parent,type,text,cls='')=>{const el=document.createElement(type);el.textContent=text;el.className=cls;parent.append(el);return el}
  add(table,'caption',new Intl.DateTimeFormat('fr-BE',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(m+'-01')))
@@ -71,5 +88,30 @@ window.addEventListener('storage',()=>{if(localStorage.getItem(key)!==token)exit
 window.addEventListener('pagehide',()=>{seq++;clearGrid()})
 window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
 document.addEventListener('visibilitychange',refresh);setInterval(refresh,15000);load(month)
+let roster=[]
+by('requestBtn').onclick=()=>{
+ const pick=by('who')
+ pick.replaceChildren(new Option('Choisissez votre nom',''))
+ roster.forEach((p,i)=>pick.add(new Option(p.name+' · '+(p.shop==='B'?'Braconnier':'Outilsud'),String(i))))
+ by('requestForm').reset();by('askError').textContent='';by('sent').textContent=''
+ by('ask').showModal()
+}
+by('cancel').onclick=()=>by('ask').close()
+by('requestForm').onsubmit=async e=>{
+ e.preventDefault()
+ const button=by('submitRequest'),error=by('askError'),date=by('when').value,start=by('from').value,end=by('until').value
+ if(end<=start){error.textContent='La fin doit être après le début.';return}
+ const person=roster[by('who').value]
+ button.disabled=true;error.textContent=''
+ try{
+ const r=await fetch('https://braconnier-planning.sebastien-025.workers.dev/request',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({...person,date,start,end,reason:by('why').value}),signal:AbortSignal.timeout(12000)})
+ if(r.status===401)return exit()
+ const result=await r.json()
+ if(!r.ok||!result.pending){error.textContent=result.error||'Demande non enregistrée.';return}
+ by('ask').close();by('requestForm').reset()
+ by('sent').textContent='Demande du '+date.split('-').reverse().join('/')+' de '+start+' à '+end+' envoyée · En attente de validation.'
+ }catch{error.textContent='Envoi non confirmé. Vérifiez auprès du gestionnaire.'}finally{button.disabled=false}
+}
+
 </script></body></html>
 
