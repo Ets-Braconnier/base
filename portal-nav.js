@@ -18,7 +18,7 @@ const sections=[
  ['Commandes','commandes'+suffix+'.html','commandes'],
  ['Commande client','commande-client'+suffix+'.html','commande-client'],
  ['Inventaire','inventaire'+suffix+'.html','inventaire'],
- ['Factures','factures'+suffix+'.html','factures'],
+ ['Cloud','factures'+suffix+'.html','factures'],
  ['Scanner de prix','scanner-prix.html','scanner'],
  ['Électricité','electricite.html','electricite']
 ];
