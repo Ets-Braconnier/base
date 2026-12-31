@@ -5,10 +5,23 @@ const brand=document.body.dataset.brand;
 const base='https://braconnier-auth.sebastien-025.workers.dev';
 let path=[], entries=[], busy=false;
 const bytes=n=>n>=1e9?(n/1e9).toFixed(2)+' Go':n>=1e6?(n/1e6).toFixed(2)+' Mo':n>=1000?Math.ceil(n/1000)+' Ko':n+' o';
-async function api(url,method='GET',body){
+function askAdmin(title){
+ const dialog=$('adminDialog'),input=$('adminSecret');
+ $('adminTitle').textContent=title;
+ dialog.returnValue='';input.value='';
+ $('cancelAdmin').onclick=()=>dialog.close();
+ return new Promise(resolve=>{
+  dialog.onclose=()=>{
+   const value=dialog.returnValue==='ok'?input.value:null;
+   input.value='';dialog.onclose=null;resolve(value);
+  };
+  dialog.showModal();
+ });
+}
+async function api(url,method='GET',body,admin){
  const token=localStorage.getItem('braconnier_portal_token_v3');
  if(!token){location.replace('index.html');throw Error('Connexion requise')}
- const r=await fetch(base+url,{method,headers:{Authorization:'Bearer '+token,'X-Enseigne':brand,'Content-Type':'application/octet-stream'},body,cache:'no-store'});
+ const r=await fetch(base+url,{method,headers:{...(admin?{'X-Admin-Password':admin}:{}),Authorization:'Bearer '+token,'X-Enseigne':brand,'Content-Type':'application/octet-stream'},body,cache:'no-store'});
  if(r.status===401) location.replace('index.html');
  if(!r.ok) throw Object.assign(Error((await r.json().catch(()=>({}))).error||'Opération impossible'),{status:r.status});
  return r;
@@ -38,6 +51,7 @@ async function load(next=path){
  const data=await (await api(endpoint(next,true))).json();
  if(!Array.isArray(data.dirs)||!Array.isArray(data.files))throw Error('Cloud indisponible');
  path=next;
+ $('newDir').textContent=path.length?'＋ Nouveau dossier':'🔒 Nouveau dossier';
  $('crumbs').replaceChildren();
  ['Cloud',...path].forEach((part,i)=>{
   if(i)element($('crumbs'),'span','›');
@@ -67,9 +81,12 @@ function render(){
    element(row,'small',bytes(size)+' · '+new Date(date).toLocaleDateString('fr-BE'));
    element(row,'button','Télécharger','',download);
   }
-  element(row,'button','Supprimer','delete',async()=>{
+  element(row,'button',folder&&!path.length?'🔒 Supprimer':'Supprimer','delete',async()=>{
    if(!confirm('Supprimer définitivement « '+name+' » pour toute l’équipe ?'))return;
-   await api(url,'DELETE');await load();usage();
+   const protectedDir=folder&&!path.length;
+   const secret=protectedDir?await askAdmin('Supprimer « '+name+' »'):null;
+   if(protectedDir&&!secret)return;
+   await api(url,'DELETE',undefined,secret);await load();usage();
   });
  }
  if(!list.children.length)element(list,'div',q?'Aucun résultat dans ce dossier.':'Ce dossier est vide. Ajoutez un fichier ou créez un dossier.','empty');
@@ -83,7 +100,9 @@ $('newDir').onclick=()=>run(async()=>{
  const name=prompt('Nom du nouveau dossier')?.trim();
  if(!name)return;
  if(/[\\/]/.test(name))throw Error('Les barres obliques sont interdites.');
- await api(endpoint([...path,name],true),'PUT');await load();
+ const secret=path.length?null:await askAdmin('Créer « '+name+' »');
+ if(!path.length&&!secret)return;
+ await api(endpoint([...path,name],true),'PUT',undefined,secret);await load();
 });
 async function sendFile(file,url,label){
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));

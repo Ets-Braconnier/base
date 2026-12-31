@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><head><script>
 (()=>{const k="braconnier_portal_token_v3";sessionStorage.removeItem(k);sessionStorage.removeItem("braconnier_api_access_password_v1");const home=new URL("index.html",location.href).href;function check(){if(!localStorage.getItem(k)&&location.href!==home)location.replace(home)}window.addEventListener("storage",e=>{if((e.key===k&&!e.newValue)||e.key===null){location.replace(home)}});window.addEventListener("pageshow",e=>{if(e.persisted)check()});})();
-</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cloud · Outilsud</title>
+</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cloud commun · Outilsud</title>
 <link rel="stylesheet" href="portal-theme.css">
 <script src="portal-nav.js" defer></script>
 <style>
@@ -22,9 +22,10 @@ nav{gap:6px;min-width:0}nav button,.name,.delete{border:0;padding:6px;color:var(
 #status{color:var(--accent);white-space:pre-line;overflow-wrap:anywhere;margin-top:12px}
 section.drag{outline:3px dashed var(--accent)}
 @media(max-width:650px){.row{gap:5px;padding:12px}.row small{order:5;width:100%;padding-left:60px}.tools{gap:5px}button{padding:9px}.bar input{width:100%}}
+dialog{width:min(420px,92vw);border:0;border-radius:16px;padding:24px;color:inherit}dialog::backdrop{background:#10203988}dialog input{width:100%;margin:12px 0 20px}dialog h2{margin:0;font-size:19px;overflow-wrap:anywhere}dialog .tools{justify-content:flex-end}
 </style></head>
 <body data-brand="outilsud"><main>
-<header><div><h1>Cloud · Outilsud</h1><p>Fichiers partagés de Outilsud</p></div><div id="usage"></div></header>
+<header><div><h1>Cloud · Outilsud</h1><p>Espace commun à Braconnier et Outilsud</p></div><div id="usage"></div></header>
 <div class="bar" style="padding:0;border:0">
 <div class="tools"><button id="newDir">＋ Nouveau dossier</button><button class="primary" id="add">↑ Ajouter des fichiers</button>
 <input type="file" id="pick" multiple hidden></div>
@@ -33,4 +34,9 @@ section.drag{outline:3px dashed var(--accent)}
 <section id="drop"><div class="bar"><nav aria-label="Chemin du dossier" id="crumbs"></nav><input type="search" id="search" placeholder="Filtrer ce dossier" aria-label="Filtrer ce dossier"></div>
 <div id="items"></div></section>
 <p>Déposez des fichiers dans le tableau ou utilisez « Ajouter des fichiers ». Tous formats · Envoi automatique par blocs selon l’espace disponible.</p>
-</main><script src="portal-cloud.js"></script></body></html>
+</main>
+<dialog id="adminDialog" aria-labelledby="adminTitle"><form method="dialog" autocomplete="off">
+<h2 id="adminTitle"></h2><p>Les dossiers à la racine du Cloud commun sont protégés.</p>
+<label>Mot de passe administrateur BDD<input id="adminSecret" type="password" required autofocus autocomplete="off"></label>
+<div class="tools"><button type="button" id="cancelAdmin">Annuler</button><button class="primary" value="ok">Confirmer</button></div>
+</form></dialog><script src="portal-cloud.js?v=shared1"></script></body></html>
