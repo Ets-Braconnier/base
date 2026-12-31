@@ -271,6 +271,7 @@ body{background:#f7f8fb!important}
 </div>
 </div>
 <div class="toast" id="toast"></div>
+<script src="ios-barcode.js"></script>
 <script>
 const API_BASE="https://braconnier-api.sebastien-025.workers.dev";
 // Les accès normaux à l'API utilisent automatiquement la session du portail.
@@ -937,6 +938,16 @@ async function startScanner(){
   $("scannerModal").style.display="block";
   $("scannerMsg").textContent="Ouverture de la caméra…";
   try{
+    if(window.iosBarcode){
+      scannerPaused=false;
+      if(await window.iosBarcode.start($("scannerVideo"),value=>{
+        if(scannerPaused||!scannerPersistent)return;
+        const raw=cleanScanValue(value);
+        if(raw&&raw!==scannerLastCode){scannerLastCode=raw;handleScannerCode(raw)}
+      },stream=>{scannerStream=stream},()=>{if(!scannerPaused)scannerLastCode=""}))
+        $("scannerMsg").textContent="Lecteur iPhone actif. Placez le code-barres dans le cadre.";
+      return;
+    }
     scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
     $("scannerVideo").srcObject=scannerStream;
     if(!("BarcodeDetector" in window)){
@@ -970,6 +981,7 @@ async function startScanner(){
     };
     scannerLoop=requestAnimationFrame(detect);
   }catch(err){
+    if(window.iosBarcode)scannerStream=null;
     $("scannerMsg").textContent="Accès caméra impossible. Vérifiez l’autorisation et que la page est ouverte en HTTPS.";
   }
 }
@@ -982,6 +994,7 @@ function resumeScanner(){
 }
 
 function closeScanner(){
+  window.iosBarcode?.stop();
   $("scanQtyOverlay").classList.remove("show");scannerQtyArticle=null;scannerQtyValue="";scannerLastCode="";
   scannerPersistent=false;
   scannerPaused=false;

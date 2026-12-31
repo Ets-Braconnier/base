@@ -61,6 +61,7 @@ body{background:#f7f8fb!important}
     <button id="scanCancel" type="button" style="height:42px;border:0;border-radius:8px;background:#68727c;color:#fff;padding:0 12px;font-weight:800;">Annuler</button>
   </div>
 </div></div></div><div class="toast" id="toast"></div>
+<script src="ios-barcode.js"></script>
 <script>
 const API_BASE="https://braconnier-api.sebastien-025.workers.dev",TOKEN_KEY="braconnier_portal_token_v3",LOGOUT_KEY="braconnier_portal_logout";
 // Les accès normaux à l'API utilisent automatiquement la session du portail.
@@ -210,23 +211,28 @@ function commandBarcodeFormats(){
 let commandBarcodeScanner=null;
 async function startScanner(){
  if(!selectedSupplier){toast("Choisissez d’abord un fournisseur.");return}
- if(typeof Html5Qrcode==="undefined"){toast("Module scanner non chargé.");return}
+ if(!window.iosBarcode&&typeof Html5Qrcode==="undefined"){toast("Module scanner non chargé.");return}
  $("scannerModal").style.display="block";$("scannerMsg").textContent="Ouverture de la caméra…";scannerBusy=false;lastScannedCode="";lastScannedAt=0;pendingScanArticle=null;$("scanConfirm").style.display="none";
  try{
    if(commandBarcodeScanner){try{if(commandBarcodeScanner.isScanning)await commandBarcodeScanner.stop()}catch{} try{commandBarcodeScanner.clear()}catch{} commandBarcodeScanner=null;}
    $("commandBarcodeReader").innerHTML="";
+   const onSuccess=async decoded=>{if(scannerBusy)return;const code=cleanScanValue(decoded);if(code)await handleScannedCode(code)};
+  if(window.iosBarcode){
+   if(await window.iosBarcode.start($("commandBarcodeReader"),onSuccess)) $("scannerMsg").textContent="Lecteur iPhone actif. Placez le code-barres dans le cadre.";
+   return;
+  }
    let cameras=[];try{cameras=await Html5Qrcode.getCameras()}catch(e){console.warn(e)}
    const rear=cameras.find(c=>/back|rear|environment|arrière|arriere|world/i.test(c.label||""));
    const cameraId=(rear||cameras[cameras.length-1]||cameras[0])?.id;
    commandBarcodeScanner=new Html5Qrcode("commandBarcodeReader",{formatsToSupport:commandBarcodeFormats(),verbose:false});
    const config={fps:10,qrbox:(vw,vh)=>({width:Math.max(180,Math.min(Math.floor(vw*.88),480)),height:Math.max(90,Math.min(Math.floor(vh*.34),170))})};
-   const onSuccess=async decoded=>{if(scannerBusy)return;const code=cleanScanValue(decoded);if(code)await handleScannedCode(code)};
    if(cameraId) await commandBarcodeScanner.start(cameraId,config,onSuccess,()=>{});
    else {try{await commandBarcodeScanner.start({facingMode:"environment"},config,onSuccess,()=>{})}catch(e){await commandBarcodeScanner.start({facingMode:{ideal:"environment"}},config,onSuccess,()=>{})}}
    $("scannerMsg").textContent="Placez le code-barres dans le cadre.";
  }catch(e){console.error("Scanner commandes:",e);$("scannerMsg").textContent="Impossible d'ouvrir la caméra : "+(e?.message||e);}
 }
 async function stopScanner(){
+ window.iosBarcode?.stop();
  const sc=commandBarcodeScanner;commandBarcodeScanner=null;
  if(sc){try{if(sc.isScanning)await sc.stop()}catch(e){console.warn(e)}try{sc.clear()}catch{}}
  pendingScanArticle=null;scannerBusy=false;$("scanConfirm").style.display="none";$("commandBarcodeReader").innerHTML="";$("scannerModal").style.display="none";
