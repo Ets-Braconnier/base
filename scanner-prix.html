@@ -13,6 +13,7 @@ body{min-height:100vh;min-height:100dvh}.app{min-height:100vh;min-height:100dvh;
 .brandbar{background:#fff;border-bottom:4px solid transparent;border-image:linear-gradient(90deg,var(--orange) 0 50%,var(--blue2) 50% 100%) 1;padding:17px 22px;display:flex;align-items:center;justify-content:center;gap:42px;min-height:112px}
 .logo-box{height:76px;display:flex;align-items:center;justify-content:center}.logo-box.brac{width:min(270px,36vw)}.logo-box.outil{width:min(330px,42vw)}
 .logo-box img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+#scanner-nav{width:min(1600px,100%);margin:18px auto 0;padding:0 18px}#scanner-nav #portal-navigation{margin:0}@media(max-width:760px){#scanner-nav{padding:0 12px;margin-top:12px}}
 .main{width:min(760px,100%);margin:auto;padding:25px 18px 34px;display:flex;flex-direction:column;align-items:center}
 .eyebrow{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;text-transform:uppercase;letter-spacing:.11em;font-size:10px}.eyebrow .o{color:var(--orange)}.eyebrow .b{color:var(--blue2)}
 h1{font-size:clamp(28px,5vw,42px);line-height:1.08;text-align:center;margin:9px 0 8px}.lead{font-size:14px;color:var(--muted);text-align:center;margin:0 0 24px;line-height:1.5}
@@ -40,7 +41,7 @@ h1{font-size:clamp(28px,5vw,42px);line-height:1.08;text-align:center;margin:9px 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
 <link rel="stylesheet" href="portal-theme.css">
-<script src="portal-nav.js" defer></script>
+<script src="portal-nav.js?v=layout2" defer></script>
 </head>
 <body>
 <div class="app">
@@ -48,6 +49,7 @@ h1{font-size:clamp(28px,5vw,42px);line-height:1.08;text-align:center;margin:9px 
  <div class="logo-box brac"><img src="logo-braconnier.png" alt="Braconnier"></div>
  <div class="logo-box outil"><img src="logo-outilsud.png" alt="Outilsud"></div>
 </header>
+<div id="scanner-nav"></div>
 <main class="main">
  <div id="homeView" style="width:100%">
   <div class="eyebrow"><span class="o">Braconnier</span><span>•</span><span class="b">Outilsud</span></div>
