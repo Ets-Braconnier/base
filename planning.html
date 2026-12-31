@@ -27,7 +27,8 @@ td{color:#607381}td.B{background:#fff1e2;color:#763907}td.O{background:#e3f3fd;c
 .va th,.hs th{height:25px;font-size:12px}
 .va th{background:#f8edf5;color:#87265d}.hs th{background:#e5f1fc;color:#145880}
 .va .negative,.hs .negative{color:#ac2222}
-td.absence,.absence-label{background:#ffe5e5;color:#ad101b;font-weight:700}
+td.absence,.absence-label{background:#cc1425;color:white;font-weight:700}
+td.school{background:#137541;color:white;font-weight:700}
 .absence-label{display:block;border-radius:4px}
 @media print{.va th,.hs th{height:18px;font-size:10px}td,th{height:26px}}
 </style></head>
@@ -76,7 +77,7 @@ function render(data,m){if(!by("ask").open)roster=data.people;by("requestBtn").d
  for(const c of d.cells){
   const lines=c.text.split('\n'),label=lines.at(-1)
   const absent=/^(VA|HS|CSS|Absent)( \/ (VA|HS|CSS|Absent))*$/.test(label)
-  if(!absent){add(row,'td',c.text,c.shop);continue}
+  if(!absent){add(row,'td',c.text,c.text==='École'?'school':c.shop);continue}
   if(lines.length===1){add(row,'td',label,'absence');continue}
   const cell=add(row,'td',lines.slice(0,-1).join('\n'),c.shop)
   add(cell,'span',label,'absence-label')
