@@ -60,11 +60,12 @@ const choices=document.getElementById('choices'),frames=document.getElementById(
 let selected=null;
 function selectTool(tool){
  selected=tool;
+ const toolUrl=tool.file+'?v=portal-session-1';
  for(const frame of frames.children)frame.hidden=frame.dataset.file!==tool.file;
  let frame=Array.from(frames.children).find(f=>f.dataset.file===tool.file);
- if(!frame){frame=document.createElement('iframe');frame.src=tool.file;frame.title=tool.label;frame.dataset.file=tool.file;frames.append(frame)}
+ if(!frame){frame=document.createElement('iframe');frame.src=toolUrl;frame.title=tool.label;frame.dataset.file=tool.file;frames.append(frame)}
  document.getElementById('currentTitle').textContent=tool.label;
- document.getElementById('openTool').href=tool.file;
+ document.getElementById('openTool').href=toolUrl;
  for(const button of choices.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.file===tool.file));
 }
 function renderChoices(){
