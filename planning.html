@@ -24,9 +24,13 @@ td{color:#607381}td.B{background:#fff1e2;color:#763907}td.O{background:#e3f3fd;c
 #submitRequest,#requestBtn{background:#155c58;color:white}#askError{color:#a63615}#askError:empty,#sent:empty{display:none}
 #sent{background:#dcf4ea;color:#115641;border-radius:8px;padding:12px;margin-bottom:10px}
 @media print{#ask,#sent{display:none!important}}
+.va th,.hs th{height:25px;font-size:12px}
+.va th{background:#f8edf5;color:#87265d}.hs th{background:#e5f1fc;color:#145880}
+.va .negative,.hs .negative{color:#ac2222}
+@media print{.va th,.hs th{height:18px;font-size:10px}td,th{height:26px}}
 </style></head>
 <body><nav><a href="index.html">← Portail</a><section><button id="requestBtn" disabled>Demander un congé</button><a href="planning-gestion.html">Gérer le planning</a><button id="print" disabled>Imprimer</button></section></nav>
-<header><h1>Planning mensuel <small>Lecture seule</small></h1>
+<header><h1>Planning mensuel <small>Lecture seule · VA et HS décomptées le jour même</small></h1>
 <section><button id="prev" aria-label="Mois précédent">‹</button><input id="month" type="month" min="2000-01" max="2099-12" aria-label="Mois"><button id="next" aria-label="Mois suivant">›</button><button id="now">Ce mois</button></section></header>
 <p id="status" role="status"></p><dialog id="ask"><form id="requestForm">
 <section><h2>Demander un congé</h2><button type="button" id="cancel" aria-label="Fermer">×</button></section>
@@ -56,6 +60,12 @@ function render(data,m){if(!by("ask").open)roster=data.people;by("requestBtn").d
  if(n)add(shops,'th',label,code).colSpan=n
  }
  for(const p of data.people)add(names,'th',p.name)
+ const duration=n=>!Number.isInteger(n)?'—':(n<0?'−':'')+Math.floor(Math.abs(n)/60)+'h'+(n%60?String(Math.abs(n)%60).padStart(2,'0'):'')
+ for(const [key,label] of [['va','Solde VA'],['hs','Solde HS']]){
+  const row=head.insertRow();row.className=key
+  add(row,'th',label)
+  for(const p of data.people)add(row,'th',duration(p[key]),p[key]<0?'negative':'')
+ }
  const body=table.createTBody()
  for(const d of data.days){
  const row=body.insertRow(),day=new Date(d.date).getUTCDay()
