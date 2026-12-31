@@ -1886,13 +1886,18 @@ articleImportInput.addEventListener("change",e=>{
 
 
 const FILE_API="https://braconnier-auth.sebastien-025.workers.dev";
+function supplierFetch(url,options={}){
+ const headers=new Headers(options.headers);
+ headers.set("X-Enseigne","braconnier");
+ return fetch(url,{...options,headers});
+}
 let currentSupplierFiles=[];
 
 function portalToken(){return localStorage.getItem("braconnier_portal_token_v3")||""}
 let storageBlocked=false;
 async function loadStorageIndicator(){
  try{
-  const r=await fetch(FILE_API+"/files/storage",{headers:{"Authorization":"Bearer "+portalToken()}});
+  const r=await supplierFetch(FILE_API+"/files/storage",{headers:{"Authorization":"Bearer "+portalToken()}});
   if(r.status===401){localStorage.removeItem("braconnier_portal_token_v3");location.replace("index.html");return}
   const j=await r.json().catch(()=>({}));
   if(!r.ok||!j.ok)throw new Error(j.error||"Stockage indisponible");
@@ -1955,7 +1960,7 @@ async function loadSupplierFiles(){
   return;
  }
  try{
-  const r=await fetch(FILE_API+"/files?fournisseur_id="+encodeURIComponent(fid),{
+  const r=await supplierFetch(FILE_API+"/files?fournisseur_id="+encodeURIComponent(fid),{
    headers:{"Authorization":"Bearer "+portalToken()}
   });
   if(r.status===401){localStorage.removeItem("braconnier_portal_token_v3");location.replace("index.html");return}
@@ -2012,7 +2017,7 @@ async function uploadSupplierFiles(files){
  for(const file of Array.from(files)){
   uploadProgress.textContent=`Import de ${file.name}… (${done+1}/${files.length})`;
   try{
-   const r=await fetch(FILE_API+"/files/upload",{
+   const r=await supplierFetch(FILE_API+"/files/upload",{
     method:"POST",
     headers:{
      "Authorization":"Bearer "+portalToken(),
@@ -2073,7 +2078,7 @@ async function openSupplierFile(encodedKey,fileName){
   previewWindow.document.title="Chargement du document…";
   previewWindow.document.body.innerHTML='<div style="font-family:Arial,sans-serif;padding:24px">Chargement du document…</div>';
   const key=decodeURIComponent(encodedKey);
-  const r=await fetch(FILE_API+"/files/object?key="+encodeURIComponent(key),{
+  const r=await supplierFetch(FILE_API+"/files/object?key="+encodeURIComponent(key),{
    headers:{"Authorization":"Bearer "+portalToken()}
   });
   if(r.status===401){previewWindow.close();localStorage.removeItem("braconnier_portal_token_v3");location.replace("index.html");return}
@@ -2094,7 +2099,7 @@ async function openSupplierFile(encodedKey,fileName){
 
 async function downloadSupplierFile(encodedKey){
  const key=decodeURIComponent(encodedKey);
- const r=await fetch(FILE_API+"/files/object?key="+encodeURIComponent(key),{
+ const r=await supplierFetch(FILE_API+"/files/object?key="+encodeURIComponent(key),{
   headers:{"Authorization":"Bearer "+portalToken()}
  });
  if(r.status===401){localStorage.removeItem("braconnier_portal_token_v3");location.replace("index.html");return}
@@ -2110,7 +2115,7 @@ async function downloadSupplierFile(encodedKey){
 async function deleteSupplierFile(encodedKey,name){
  if(!confirm("Supprimer définitivement « "+name+" » ?"))return;
  const key=decodeURIComponent(encodedKey);
- const r=await fetch(FILE_API+"/files/object?key="+encodeURIComponent(key),{
+ const r=await supplierFetch(FILE_API+"/files/object?key="+encodeURIComponent(key),{
   method:"DELETE",headers:{"Authorization":"Bearer "+portalToken()}
  });
  if(r.status===401){localStorage.removeItem("braconnier_portal_token_v3");location.replace("index.html");return}
